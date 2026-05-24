@@ -1,0 +1,43 @@
+# Byte-compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+*.egg
+
+# IDE settings
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Test outputs
+.pytest_cache/
+htmlcov/
+.coverage
+
+# Forensic outputs (case data)
+Forensic_Output/
+Full_Analysis/
+Carved_Files/
+Recovered_Files/
+*_Output/
+
+# Test files
+*.raw
+test_*.log
+sample_*.log
+
+# OS files
+.DS_Store
+Thumbs.db

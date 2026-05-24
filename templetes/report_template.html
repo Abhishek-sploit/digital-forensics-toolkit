@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Digital Forensics Report</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        h1 { color: #2c3e50; }
+        .section { margin-bottom: 30px; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+    <h1>Digital Forensics Toolkit Report</h1>
+    <p>Generated: {{ report_time }}</p>
+
+    <!-- USB Devices -->
+    <div class="section">
+        <h2>USB Device History</h2>
+        {% if usb_devices %}
+        <table>
+            <tr>
+                <th>Device</th>
+                <th>Serial</th>
+                <th>First Install</th>
+                <th>Last Arrival</th>
+                <th>Mount Points</th>
+            </tr>
+            {% for d in usb_devices %}
+            <tr>
+                <td>{{ d.device_name }}</td>
+                <td>{{ d.serial_number }}</td>
+                <td>{{ d.first_install_time }}</td>
+                <td>{{ d.last_arrival_time }}</td>
+                <td>{{ d.mount_points | join(', ') }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}
+        <p>No USB devices found.</p>
+        {% endif %}
+    </div>
+
+    <!-- Browser History -->
+    <div class="section">
+        <h2>Browser History (last 1000 entries)</h2>
+        {% if browser_history %}
+        <table>
+            <tr>
+                <th>Browser</th>
+                <th>URL</th>
+                <th>Title</th>
+                <th>Visit Time</th>
+            </tr>
+            {% for row in browser_history %}
+            <tr>
+                <td>{{ row.browser }}</td>
+                <td>{{ row.url }}</td>
+                <td>{{ row.title }}</td>
+                <td>{{ row.visit_time }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}
+        <p>No browser history found.</p>
+        {% endif %}
+    </div>
+
+    <!-- Deleted Files -->
+    <div class="section">
+        <h2>Recovered Files</h2>
+        {% if deleted_files %}
+        <p>{{ deleted_files|length }} files recovered.</p>
+        <ul>
+        {% for f in deleted_files %}
+            <li>{{ f.file_type }} - offset {{ f.offset }} - size {{ f.size }} - sha256: {{ f.sha256 }}</li>
+        {% endfor %}
+        </ul>
+        {% else %}
+        <p>No recovered files.</p>
+        {% endif %}
+    </div>
+
+    <!-- Log Events -->
+    <div class="section">
+        <h2>System Logs (first 100 events)</h2>
+        {% if log_events %}
+        <table>
+            <tr>
+                <th>Type</th>
+                <th>Time</th>
+                <th>Details</th>
+            </tr>
+            {% for e in log_events %}
+            <tr>
+                <td>{{ e.log_type }}</td>
+                <td>{{ e.time }}</td>
+                <td>{{ e.details or e.message }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}
+        <p>No log events parsed.</p>
+        {% endif %}
+    </div>
+</body>
+</html>
