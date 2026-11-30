@@ -3,6 +3,15 @@ import datetime
 import struct
 
 
+def sha256_file(path: str, chunk_size: int = 1024 * 1024) -> str:
+    """Hash a file in bounded-memory chunks."""
+    digest = hashlib.sha256()
+    with open(path, "rb") as file:
+        for chunk in iter(lambda: file.read(chunk_size), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def sha256_hash(data: bytes) -> str:
     """Return SHA256 hex digest of data."""
     return hashlib.sha256(data).hexdigest()

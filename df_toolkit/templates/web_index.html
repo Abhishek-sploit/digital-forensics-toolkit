@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DF-Toolkit | Local Evidence Workbench</title>
+    <style>
+        :root { color-scheme: dark; --bg: #0b1220; --panel: #121d30; --line: #273750; --muted: #9aacc5; --text: #e7eef8; --accent: #61d5b0; --warn: #f2bf6b; }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: radial-gradient(circle at top right, #172b43, var(--bg) 42%); color: var(--text); font: 15px/1.55 Segoe UI, sans-serif; }
+        main { width: min(1120px, calc(100% - 32px)); margin: 36px auto 72px; }
+        header { margin-bottom: 24px; }
+        .eyebrow { color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+        h1 { margin: 8px 0; font-size: clamp(30px, 5vw, 46px); line-height: 1.1; }
+        h2 { margin-top: 0; font-size: 20px; }
+        p, .muted { color: var(--muted); }
+        .notice { border: 1px solid #6d5937; background: #2b2418; padding: 14px 16px; border-radius: 12px; margin: 20px 0; color: #f5d9a8; }
+        .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .75fr); gap: 18px; align-items: start; }
+        .panel { background: color-mix(in srgb, var(--panel) 95%, transparent); border: 1px solid var(--line); border-radius: 16px; padding: 22px; box-shadow: 0 16px 42px #0003; }
+        .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        label { display: block; color: #c9d6e8; font-size: 13px; font-weight: 650; }
+        label span { display: block; margin-bottom: 6px; }
+        input { width: 100%; border: 1px solid #334760; border-radius: 9px; background: #0c1524; padding: 11px 12px; color: var(--text); font: inherit; }
+        input:focus { outline: 2px solid #61d5b066; border-color: var(--accent); }
+        .wide { grid-column: 1 / -1; }
+        button { border: 0; border-radius: 9px; background: var(--accent); color: #062319; padding: 12px 18px; font: inherit; font-weight: 750; cursor: pointer; }
+        button:disabled { opacity: .6; cursor: wait; }
+        .help { margin: 3px 0 0; color: var(--muted); font-size: 12px; font-weight: 400; }
+        .results { margin-top: 20px; }
+        .job { border-top: 1px solid var(--line); padding: 18px 0; }
+        .job:first-child { border-top: 0; }
+        .status { display: inline-block; border: 1px solid var(--line); border-radius: 20px; padding: 2px 9px; color: var(--accent); font-size: 12px; text-transform: uppercase; }
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 9px; margin: 14px 0; }
+        .stat { border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+        .stat strong { display: block; font-size: 20px; }
+        .stat span { color: var(--muted); font-size: 12px; }
+        a { color: var(--accent); margin-right: 14px; }
+        details { margin-top: 10px; }
+        li { overflow-wrap: anywhere; }
+        .error { color: #ffaaa3; white-space: pre-wrap; overflow-wrap: anywhere; }
+        @media (max-width: 760px) { .layout, .fields { grid-template-columns: 1fr; } .wide { grid-column: auto; } main { margin-top: 22px; } }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div class="eyebrow">Local evidence workbench</div>
+        <h1>DF-Toolkit</h1>
+        <p>Analyze authorized evidence sources and keep generated findings together by case.</p>
+    </header>
+
+    <div class="notice"><strong>Evidence safety:</strong> This app listens only on this computer. Use evidence you are authorized to examine. Prefer a verified forensic image; live directory inventory is not forensic acquisition. This tool does not bypass device or account protections.</div>
+
+    <div class="layout">
+        <section class="panel">
+            <h2>Start an evidence case</h2>
+            <p class="muted">Enter paths accessible to this computer. Inputs are read; generated files are written separately to the configured case folder.</p>
+            <form id="case-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="fields">
+                    <label class="wide"><span>Case name</span><input name="case_name" maxlength="120" placeholder="Example: Laptop triage 01"></label>
+                    <label class="wide"><span>Evidence directory / unlocked profile</span><input name="source" placeholder="E:\Evidence\Profile"><small class="help">Inventories files, hashes them, flags hidden entries, and checks known browser profile paths.</small></label>
+                    <label class="wide"><span>Disk image (raw)</span><input name="image" placeholder="E:\Evidence\drive.raw"><small class="help">Carves supported file signatures to a separate recovered folder; fragments may be incomplete.</small></label>
+                    <label><span>SYSTEM registry hive</span><input name="system" placeholder="E:\Evidence\SYSTEM"></label>
+                    <label><span>NTUSER.DAT (optional)</span><input name="ntuser" placeholder="E:\Evidence\NTUSER.DAT"></label>
+                    <label><span>Chrome History (optional)</span><input name="chrome" placeholder="Path to History database"></label>
+                    <label><span>Firefox places.sqlite (optional)</span><input name="firefox" placeholder="Path to places.sqlite"></label>
+                    <label class="wide"><span>Account export directory or ZIP</span><input name="account_export" placeholder="E:\Evidence\account-export.zip"><small class="help">Files are inventoried and hashed without extracting archives. Provider-specific parsing is not included yet.</small></label>
+                    <label><span>Windows EVTX (optional)</span><input name="evtx" placeholder="E:\Evidence\Security.evtx"></label>
+                    <label><span>Syslog (optional)</span><input name="syslog" placeholder="Path to syslog"></label>
+                    <div class="wide"><button id="submit-button" type="submit">Run analysis</button></div>
+                </div>
+            </form>
+            <p id="form-message" role="status" class="muted"></p>
+        </section>
+
+        <aside class="panel">
+            <h2>Included analysis</h2>
+            <ul>
+                <li>USB device history from provided registry hives</li>
+                <li>Chrome and Firefox visits from supplied databases/profile</li>
+                <li>File inventory, hidden entries, modification times, and SHA-256</li>
+                <li>Account-export archive inventory and hashes</li>
+                <li>JPEG, PNG, PDF, and ZIP signature carving from raw images</li>
+                <li>HTML report, JSON manifest, source hashes, and warnings</li>
+            </ul>
+            <p class="muted">Deleted-file carving is a best-effort fragment search; it does not restore filesystem metadata or recover all deleted content.</p>
+        </aside>
+    </div>
+
+    <section class="panel results">
+        <h2>Case results</h2>
+        <div id="jobs"><p class="muted">Your analysis results will appear here.</p></div>
+    </section>
+</main>
+<script>
+    const form = document.getElementById("case-form");
+    const message = document.getElementById("form-message");
+    const button = document.getElementById("submit-button");
+    const jobs = document.getElementById("jobs");
+    const knownJobs = new Set();
+
+    function addText(parent, tag, text, className) {
+        const element = document.createElement(tag);
+        element.textContent = text;
+        if (className) element.className = className;
+        parent.appendChild(element);
+        return element;
+    }
+
+    function addLink(parent, href, text) {
+        const link = document.createElement("a");
+        link.href = href;
+        link.textContent = text;
+        parent.appendChild(link);
+    }
+
+    function renderJob(data) {
+        let card = document.getElementById(`job-${data.id}`);
+        if (!card) {
+            card = document.createElement("article");
+            card.id = `job-${data.id}`;
+            card.className = "job";
+            jobs.prepend(card);
+        }
+        card.replaceChildren();
+        const heading = document.createElement("h3");
+        heading.textContent = data.case_name || "Forensic case";
+        const badge = document.createElement("span");
+        badge.className = "status";
+        badge.textContent = data.status;
+        heading.append(" ", badge);
+        card.appendChild(heading);
+        addText(card, "p", `Case ID: ${data.id} · ${data.created_at}`, "muted");
+
+        if (data.status === "failed") {
+            addText(card, "p", data.error || "Analysis failed", "error");
+            return;
+        }
+        if (data.status !== "complete") return;
+
+        const stats = document.createElement("div");
+        stats.className = "stats";
+        for (const [label, value] of Object.entries(data.summary || {})) {
+            const cell = document.createElement("div");
+            cell.className = "stat";
+            addText(cell, "strong", String(value));
+            addText(cell, "span", label.replaceAll("_", " "));
+            stats.appendChild(cell);
+        }
+        card.appendChild(stats);
+        const links = document.createElement("p");
+        addLink(links, data.report_url, "Open HTML report");
+        addLink(links, data.manifest_url, "Open evidence manifest");
+        card.appendChild(links);
+
+        const findings = [
+            ["Browser visits", data.browser_history],
+            ["Hidden entries", data.hidden_entries],
+            ["Carved file fragments", data.recovered_files],
+            ["Account export files", data.account_export_files],
+            ["USB devices", data.usb_devices],
+            ["Collection warnings", data.collection_errors]
+        ];
+        for (const [label, rows] of findings) {
+            if (!rows || rows.length === 0) continue;
+            const details = document.createElement("details");
+            addText(details, "summary", `${label} (${rows.length})`);
+            const list = document.createElement("ul");
+            for (const row of rows.slice(0, 200)) {
+                const content = row.url
+                    ? `${row.browser} · ${row.visit_time} · ${row.title || row.url} · ${row.url}`
+                    : row.path
+                        ? `${row.path}${row.sha256 ? ` · SHA-256 ${row.sha256}` : ""}${row.error ? ` · ${row.error}` : ""}`
+                        : JSON.stringify(row);
+                addText(list, "li", content);
+            }
+            details.appendChild(list);
+            card.appendChild(details);
+        }
+    }
+
+    async function pollJob(id) {
+        try {
+            const response = await fetch(`/api/jobs/${encodeURIComponent(id)}`, { cache: "no-store" });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "Could not read case status");
+            renderJob(data);
+            if (data.status === "queued" || data.status === "running") {
+                window.setTimeout(() => pollJob(id), 1200);
+            }
+        } catch (error) {
+            message.textContent = error.message;
+            message.className = "error";
+        }
+    }
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        button.disabled = true;
+        message.textContent = "Submitting authorized evidence sources…";
+        message.className = "muted";
+        try {
+            const response = await fetch("/api/jobs", {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: new URLSearchParams(new FormData(form))
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "Could not start analysis");
+            if (!knownJobs.size) jobs.replaceChildren();
+            knownJobs.add(data.id);
+            renderJob({ id: data.id, case_name: form.elements.case_name.value || "Forensic case", status: "queued", created_at: new Date().toISOString() });
+            message.textContent = "Analysis started. This page will update as results are ready.";
+            form.reset();
+            pollJob(data.id);
+        } catch (error) {
+            message.textContent = error.message;
+            message.className = "error";
+        } finally {
+            button.disabled = false;
+        }
+    });
+</script>
+</body>
+</html>

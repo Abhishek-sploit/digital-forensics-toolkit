@@ -23,9 +23,20 @@ class USBAnalyzer:
 
         system = Registry.Registry(self.system_hive)
 
-        # USBSTOR key
+        control_set = "CurrentControlSet"
         try:
-            usbstor_key = system.open("CurrentControlSet\\Enum\\USBSTOR")
+            current_set = system.open("Select").value("Current").value()
+            control_set = f"ControlSet{int(current_set):03d}"
+        except (
+            Registry.RegistryKeyNotFoundException,
+            Registry.RegistryValueNotFoundException,
+            ValueError,
+            TypeError,
+        ):
+            pass
+
+        try:
+            usbstor_key = system.open(f"{control_set}\\Enum\\USBSTOR")
         except Registry.RegistryKeyNotFoundException:
             print("USBSTOR key not found; no USB devices.")
             return []
@@ -45,20 +56,29 @@ class USBAnalyzer:
 
     def _parse_device_instance(self, device_name: str, instance_key):
         try:
-            properties = instance_key.subkey("Properties")
+            try:
+                properties = instance_key.subkey("Properties")
+            except Registry.RegistryKeyNotFoundException:
+                properties = None
             first_install = None
             last_arrival = None
 
             if properties:
                 for prop in properties.subkeys():
-                    if prop.name() == "0064":
-                        data = prop.value("(default)").value()
-                        first_install = self._parse_filetime(data)
-                    elif prop.name() == "0066":
-                        data = prop.value("(default)").value()
-                        last_arrival = self._parse_filetime(data)
+                    try:
+                        if prop.name() == "0064":
+                            data = prop.value("(default)").value()
+                            first_install = self._parse_filetime(data)
+                        elif prop.name() == "0066":
+                            data = prop.value("(default)").value()
+                            last_arrival = self._parse_filetime(data)
+                    except Registry.RegistryValueNotFoundException:
+                        continue
 
-            serial = instance_key.value("SerialNumber").value() if instance_key.value("SerialNumber") else "N/A"
+            try:
+                serial = instance_key.value("SerialNumber").value()
+            except Registry.RegistryValueNotFoundException:
+                serial = "N/A"
 
             return {
                 "device_name": device_name,

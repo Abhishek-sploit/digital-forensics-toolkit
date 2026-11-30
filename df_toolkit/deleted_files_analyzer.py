@@ -1,3 +1,4 @@
+import mmap
 import os
 from .utils import sha256_hash
 
@@ -18,51 +19,71 @@ class DeletedFileAnalyzer:
         self.recovered = []
 
     def carve(self) -> list:
+        self.recovered = []
+        if self.max_file_size <= 0:
+            raise ValueError("max_file_size must be greater than zero")
+        if not os.path.isfile(self.image_path):
+            raise FileNotFoundError(f"Evidence image not found: {self.image_path}")
         os.makedirs(self.output_dir, exist_ok=True)
-        with open(self.image_path, 'rb') as f:
-            data = f.read()  # In production, use memory mapping for large images
+        image_size = os.path.getsize(self.image_path)
+        if image_size == 0:
+            return self.recovered
 
-        offset = 0
-        while offset < len(data):
-            found = False
-            for ftype, (header, footer) in SIGNATURES.items():
-                hlen = len(header)
-                if data[offset:offset + hlen] == header:
-                    # Found header, look for footer or next header
-                    end_offset = offset + hlen
-                    if footer:
-                        foot_pos = data.find(footer, end_offset)
-                        if foot_pos != -1:
-                            end_offset = foot_pos + len(footer)
-                        else:
-                            offset += 1
-                            found = True
-                            break
-                    else:
-                        # For ZIP (no reliable footer), look for next ZIP header or limit
-                        next_header = data.find(SIGNATURES["ZIP"][0], end_offset)
-                        if next_header != -1:
-                            end_offset = next_header
-                        else:
-                            end_offset = min(offset + self.max_file_size, len(data))
-
-                    file_data = data[offset:end_offset]
-                    if len(file_data) <= self.max_file_size:
-                        fname = f"{ftype}_{offset}_{sha256_hash(file_data)[:8]}"
-                        ext = {"JPEG": "jpg", "PNG": "png", "PDF": "pdf", "ZIP": "zip"}.get(ftype, "bin")
-                        out_path = os.path.join(self.output_dir, f"{fname}.{ext}")
-                        with open(out_path, 'wb') as out:
-                            out.write(file_data)
-                        self.recovered.append({
-                            "file_type": ftype,
-                            "offset": offset,
-                            "size": len(file_data),
-                            "path": out_path,
-                            "sha256": sha256_hash(file_data)
-                        })
-                        offset = end_offset
-                        found = True
+        extensions = {"JPEG": "jpg", "PNG": "png", "PDF": "pdf", "ZIP": "zip"}
+        with open(self.image_path, "rb") as image_file, mmap.mmap(
+            image_file.fileno(), 0, access=mmap.ACCESS_READ
+        ) as data:
+            offset = 0
+            while offset < image_size:
+                matches = [
+                    (position, file_type, header, footer)
+                    for file_type, (header, footer) in SIGNATURES.items()
+                    if (position := data.find(header, offset)) != -1
+                ]
+                if not matches:
                     break
-            if not found:
-                offset += 1
+                start, file_type, header, footer = min(matches, key=lambda match: match[0])
+                search_end = min(start + self.max_file_size, image_size)
+                if footer:
+                    footer_position = data.find(footer, start + len(header), search_end)
+                    if footer_position == -1:
+                        offset = start + 1
+                        continue
+                    end = footer_position + len(footer)
+                else:
+                    next_header = data.find(header, start + len(header), search_end)
+                    end = next_header if next_header != -1 else search_end
+
+                file_data = data[start:end]
+                digest = sha256_hash(file_data)
+                base_name = f"{file_type}_{start}_{digest[:8]}"
+                output_path = os.path.join(
+                    self.output_dir, f"{base_name}.{extensions[file_type]}"
+                )
+                suffix = 1
+                while True:
+                    candidate = output_path
+                    if suffix > 1:
+                        candidate = os.path.join(
+                            self.output_dir,
+                            f"{base_name}_{suffix}.{extensions[file_type]}",
+                        )
+                    try:
+                        with open(candidate, "xb") as recovered_file:
+                            recovered_file.write(file_data)
+                        output_path = candidate
+                        break
+                    except FileExistsError:
+                        suffix += 1
+
+                self.recovered.append(
+                    {
+                        "file_type": file_type,
+                        "offset": start,
+                        "size": len(file_data),
+                        "path": output_path,
+                        "sha256": digest,
+                    }
+                )
+                offset = end
         return self.recovered

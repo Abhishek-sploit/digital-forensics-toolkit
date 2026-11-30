@@ -27,6 +27,7 @@ htmlcov/
 .coverage
 
 # Forensic outputs (case data)
+cases/
 Forensic_Output/
 Full_Analysis/
 Carved_Files/
