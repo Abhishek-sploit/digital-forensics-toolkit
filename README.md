@@ -8,6 +8,39 @@ Account exports are inventoried and hashed without extraction. Their provider-sp
 
 ## Installation
 
+### Kali Linux
+
+Install the system packages needed to create an isolated Python environment:
+
+```bash
+sudo apt update
+sudo apt install -y git python3 python3-pip python3-venv
+```
+
+Clone the repository and install the toolkit inside a virtual environment. This avoids modifying Kali's system-managed Python packages:
+
+```bash
+git clone https://github.com/Abhishek-sploit/digital-forensics-toolkit.git
+cd digital-forensics-toolkit
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m pip install -e .
+```
+
+Confirm the command-line tool is installed:
+
+```bash
+df-toolkit --help
+```
+
+To start the local web workbench, run `df-toolkit-web` from the repository directory while the virtual environment is active, then open [http://127.0.0.1:8765](http://127.0.0.1:8765). The web server is loopback-only; do not expose it to a network. Kali can analyze supported evidence files and copied Windows registry hives, but Windows-specific live-volume paths and acquisition are not available on Linux.
+
+To leave the virtual environment, run `deactivate`.
+
+### Windows
+
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
