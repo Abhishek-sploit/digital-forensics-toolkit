@@ -102,6 +102,7 @@ def _public_job(job: dict) -> dict:
         "status": job["status"],
         "created_at": job["created_at"],
         "error": job.get("error"),
+        "summary": None,
     }
     if job["status"] == "complete":
         details = job["results"]
@@ -142,6 +143,9 @@ def _run_collection(state: WebState, job_id: str, fields: dict) -> None:
     source_hashes = {}
 
     try:
+        with state.lock:
+            state.jobs[job_id]["status"] = "running"
+
         file_sources = [
             fields[name]
             for name in ("system", "ntuser", "chrome", "firefox", "image", "evtx", "syslog")
@@ -340,6 +344,17 @@ def create_server(host: str = "127.0.0.1", port: int = 8765, cases_root: str | N
                 return
 
             parts = request.path.strip("/").split("/")
+            if request.path == "/api/jobs":
+                with state.lock:
+                    recent_jobs = sorted(
+                        state.jobs.values(),
+                        key=lambda job: job["created_at"],
+                        reverse=True,
+                    )[:50]
+                    jobs = [_public_job(job) for job in recent_jobs]
+                self._send_json(200, {"jobs": jobs})
+                return
+
             if len(parts) == 3 and parts[0] == "api" and parts[1] == "jobs":
                 with state.lock:
                     job = state.jobs.get(parts[2])

@@ -129,6 +129,11 @@ class TestEvidenceSources(unittest.TestCase):
 
                 self.assertEqual(job["status"], "complete", job.get("error"))
                 self.assertEqual(job["summary"]["hidden_entries"], 2)
+                with urllib.request.urlopen(f"{base_url}/api/jobs") as response:
+                    recent_jobs = json.load(response)["jobs"]
+                self.assertEqual(len(recent_jobs), 1)
+                self.assertEqual(recent_jobs[0]["id"], job_id)
+                self.assertEqual(recent_jobs[0]["summary"]["hidden_entries"], 2)
                 with urllib.request.urlopen(f"{base_url}{job['report_url']}") as response:
                     report = response.read().decode("utf-8")
                 self.assertIn(".hidden", report)

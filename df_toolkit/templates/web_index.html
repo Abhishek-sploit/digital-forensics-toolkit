@@ -3,102 +3,366 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>DF-Toolkit | Local Evidence Workbench</title>
+    <meta name="theme-color" content="#10151d">
+    <title>DF-Toolkit | Evidence Console</title>
     <style>
-        :root { color-scheme: dark; --bg: #0b1220; --panel: #121d30; --line: #273750; --muted: #9aacc5; --text: #e7eef8; --accent: #61d5b0; --warn: #f2bf6b; }
+        :root {
+            color-scheme: dark;
+            --canvas: #10151d;
+            --sidebar: #0c1118;
+            --panel: #171e28;
+            --panel-raised: #1c2531;
+            --line: #293443;
+            --text: #edf2f7;
+            --muted: #8d9aaa;
+            --accent: #82d6b3;
+            --accent-strong: #a4e7ca;
+            --accent-ink: #10251d;
+            --gold: #e6bf78;
+            --red: #ee9b9b;
+            --blue: #93bce9;
+            --radius: 14px;
+        }
         * { box-sizing: border-box; }
-        body { margin: 0; background: radial-gradient(circle at top right, #172b43, var(--bg) 42%); color: var(--text); font: 15px/1.55 Segoe UI, sans-serif; }
-        main { width: min(1120px, calc(100% - 32px)); margin: 36px auto 72px; }
-        header { margin-bottom: 24px; }
-        .eyebrow { color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
-        h1 { margin: 8px 0; font-size: clamp(30px, 5vw, 46px); line-height: 1.1; }
-        h2 { margin-top: 0; font-size: 20px; }
-        p, .muted { color: var(--muted); }
-        .notice { border: 1px solid #6d5937; background: #2b2418; padding: 14px 16px; border-radius: 12px; margin: 20px 0; color: #f5d9a8; }
-        .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .75fr); gap: 18px; align-items: start; }
-        .panel { background: color-mix(in srgb, var(--panel) 95%, transparent); border: 1px solid var(--line); border-radius: 16px; padding: 22px; box-shadow: 0 16px 42px #0003; }
-        .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-        label { display: block; color: #c9d6e8; font-size: 13px; font-weight: 650; }
-        label span { display: block; margin-bottom: 6px; }
-        input { width: 100%; border: 1px solid #334760; border-radius: 9px; background: #0c1524; padding: 11px 12px; color: var(--text); font: inherit; }
-        input:focus { outline: 2px solid #61d5b066; border-color: var(--accent); }
-        .wide { grid-column: 1 / -1; }
-        button { border: 0; border-radius: 9px; background: var(--accent); color: #062319; padding: 12px 18px; font: inherit; font-weight: 750; cursor: pointer; }
-        button:disabled { opacity: .6; cursor: wait; }
-        .help { margin: 3px 0 0; color: var(--muted); font-size: 12px; font-weight: 400; }
-        .results { margin-top: 20px; }
-        .job { border-top: 1px solid var(--line); padding: 18px 0; }
-        .job:first-child { border-top: 0; }
-        .status { display: inline-block; border: 1px solid var(--line); border-radius: 20px; padding: 2px 9px; color: var(--accent); font-size: 12px; text-transform: uppercase; }
-        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 9px; margin: 14px 0; }
-        .stat { border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
-        .stat strong { display: block; font-size: 20px; }
-        .stat span { color: var(--muted); font-size: 12px; }
-        a { color: var(--accent); margin-right: 14px; }
-        details { margin-top: 10px; }
-        li { overflow-wrap: anywhere; }
-        .error { color: #ffaaa3; white-space: pre-wrap; overflow-wrap: anywhere; }
-        @media (max-width: 760px) { .layout, .fields { grid-template-columns: 1fr; } .wide { grid-column: auto; } main { margin-top: 22px; } }
+        html { scroll-behavior: smooth; }
+        body {
+            margin: 0;
+            min-width: 320px;
+            background: var(--canvas);
+            color: var(--text);
+            font: 14px/1.55 "Segoe UI", Inter, system-ui, sans-serif;
+        }
+        button, input { font: inherit; }
+        button, a { -webkit-tap-highlight-color: transparent; }
+        a { color: inherit; }
+        .app-shell { min-height: 100vh; }
+        .sidebar {
+            position: fixed;
+            inset: 0 auto 0 0;
+            z-index: 3;
+            display: flex;
+            width: 248px;
+            flex-direction: column;
+            border-right: 1px solid #202936;
+            background: var(--sidebar);
+            padding: 22px 15px 16px;
+        }
+        .brand { display: flex; align-items: center; gap: 11px; padding: 2px 9px 28px; }
+        .brand-mark {
+            display: grid;
+            width: 36px;
+            height: 36px;
+            place-items: center;
+            border: 1px solid #3d695b;
+            border-radius: 11px;
+            background: #193329;
+            color: var(--accent);
+            font-weight: 800;
+            letter-spacing: -.08em;
+        }
+        .brand-name { font-size: 15px; font-weight: 750; letter-spacing: .01em; }
+        .brand-caption { color: var(--muted); font-size: 10px; letter-spacing: .13em; text-transform: uppercase; }
+        .nav-label { padding: 0 11px 8px; color: #647284; font-size: 10px; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
+        .nav { display: grid; gap: 4px; }
+        .nav a {
+            display: flex;
+            min-height: 40px;
+            align-items: center;
+            gap: 11px;
+            border: 1px solid transparent;
+            border-radius: 9px;
+            color: #a3afbd;
+            padding: 8px 11px;
+            text-decoration: none;
+            transition: background .15s, color .15s, border-color .15s;
+        }
+        .nav a:hover, .nav a.active { border-color: #293a37; background: #18251f; color: var(--accent-strong); }
+        .nav-icon { display: grid; width: 18px; place-items: center; color: currentColor; font-size: 15px; }
+        .sidebar-foot { margin-top: auto; }
+        .local-card { border: 1px solid #26332f; border-radius: 11px; background: #141d1b; padding: 12px; }
+        .local-line { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 650; }
+        .live-dot { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px #82d6b31a; }
+        .local-card p { margin: 5px 0 0 15px; color: var(--muted); font-size: 11px; }
+        .sidebar-version { padding: 13px 10px 0; color: #667383; font-size: 11px; }
+        .workspace { min-height: 100vh; margin-left: 248px; }
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            display: flex;
+            min-height: 65px;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #202936;
+            background: #10151ded;
+            padding: 0 34px;
+            backdrop-filter: blur(14px);
+        }
+        .crumb { color: var(--muted); font-size: 12px; }
+        .crumb strong { color: #dce5ef; font-weight: 600; }
+        .topbar-right { display: flex; align-items: center; gap: 13px; }
+        .local-pill { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #34463e; border-radius: 20px; color: #b6d8c8; padding: 5px 10px; font-size: 11px; }
+        .avatar { display: grid; width: 31px; height: 31px; place-items: center; border: 1px solid #354354; border-radius: 50%; background: #202a37; color: #c5d3e2; font-size: 11px; font-weight: 700; }
+        main { width: min(1320px, 100%); margin: 0 auto; padding: 32px 34px 60px; }
+        .page-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 23px; }
+        .eyebrow { color: var(--accent); font-size: 10px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
+        h1 { margin: 5px 0 5px; font-size: clamp(26px, 3vw, 34px); letter-spacing: -.04em; line-height: 1.2; }
+        .subtitle { margin: 0; color: var(--muted); }
+        .button {
+            display: inline-flex;
+            min-height: 39px;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border: 1px solid #425e53;
+            border-radius: 9px;
+            background: var(--accent);
+            color: var(--accent-ink);
+            padding: 8px 14px;
+            font-weight: 750;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background .15s, transform .15s, opacity .15s;
+        }
+        .button:hover { background: var(--accent-strong); transform: translateY(-1px); }
+        .button:disabled { opacity: .58; cursor: wait; transform: none; }
+        .button.secondary { border-color: var(--line); background: #1b2531; color: #d7e0eb; }
+        .button.secondary:hover { background: #253140; }
+        .notice {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            border: 1px solid #574c36;
+            border-radius: 11px;
+            background: #211e18;
+            color: #dacba9;
+            padding: 12px 15px;
+            margin: 0 0 21px;
+            font-size: 12px;
+        }
+        .notice-icon { color: var(--gold); font-size: 16px; }
+        .notice strong { color: #f0dfba; }
+        .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+        .section-heading h2 { margin: 0; font-size: 15px; letter-spacing: -.01em; }
+        .section-heading p { margin: 0; color: var(--muted); font-size: 11px; }
+        .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 23px; }
+        .metric { position: relative; overflow: hidden; min-height: 105px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 14px 16px; }
+        .metric::after { position: absolute; right: 12px; bottom: -27px; width: 78px; height: 78px; border: 1px solid #ffffff0a; border-radius: 50%; content: ""; }
+        .metric-label { color: #a8b4c2; font-size: 11px; }
+        .metric-value { display: block; margin-top: 6px; font-size: 27px; font-weight: 720; letter-spacing: -.04em; line-height: 1; }
+        .metric-note { display: block; margin-top: 7px; color: #748193; font-size: 10px; }
+        .columns { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(270px, .85fr); gap: 15px; align-items: start; }
+        .panel { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+        .panel-head { display: flex; min-height: 58px; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid #27313e; padding: 12px 17px; }
+        .panel-title { margin: 0; font-size: 13px; font-weight: 700; }
+        .panel-subtitle { margin: 2px 0 0; color: var(--muted); font-size: 10px; }
+        .panel-body { padding: 16px 17px; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px 12px; }
+        .field { min-width: 0; }
+        .field.wide { grid-column: 1 / -1; }
+        .field-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 5px; color: #c8d2de; font-size: 11px; font-weight: 650; }
+        .optional { color: #718094; font-size: 10px; font-weight: 450; }
+        input[type="text"] {
+            width: 100%;
+            min-height: 37px;
+            border: 1px solid #303d4d;
+            border-radius: 8px;
+            outline: 0;
+            background: #111821;
+            color: var(--text);
+            padding: 8px 10px;
+            font-size: 12px;
+            transition: border-color .15s, box-shadow .15s;
+        }
+        input[type="text"]::placeholder { color: #667487; }
+        input[type="text"]:focus { border-color: #659f87; box-shadow: 0 0 0 3px #82d6b31a; }
+        .field-help { margin: 4px 0 0; color: #768496; font-size: 10px; }
+        .form-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid #27313e; margin-top: 15px; padding-top: 13px; }
+        .form-message { min-height: 18px; margin: 0; color: var(--muted); font-size: 11px; }
+        .form-message.error, .error-text { color: var(--red); }
+        .modules { display: grid; gap: 1px; }
+        .module { display: flex; gap: 11px; border-bottom: 1px solid #26313e; padding: 12px 15px; }
+        .module:last-child { border-bottom: 0; }
+        .module-icon { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; border: 1px solid #31423d; border-radius: 9px; background: #1b2b26; color: var(--accent); font-size: 13px; }
+        .module-icon.blue { border-color: #324454; background: #1b2834; color: var(--blue); }
+        .module-icon.gold { border-color: #4a4231; background: #2b261d; color: var(--gold); }
+        .module-copy strong { display: block; color: #d9e2ec; font-size: 11px; font-weight: 650; }
+        .module-copy span { display: block; margin-top: 2px; color: #8190a1; font-size: 10px; line-height: 1.45; }
+        .results-panel { margin-top: 17px; }
+        .case-count { color: var(--muted); font-size: 10px; }
+        .empty-state { display: grid; min-height: 154px; place-items: center; padding: 20px; text-align: center; }
+        .empty-icon { display: grid; width: 39px; height: 39px; place-items: center; margin: 0 auto 9px; border: 1px solid #334051; border-radius: 12px; background: #1b2531; color: #a5b4c5; font-size: 17px; }
+        .empty-state strong { display: block; color: #d0dbe7; font-size: 12px; }
+        .empty-state p { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
+        .job { border-bottom: 1px solid #27313e; padding: 15px 17px; }
+        .job:last-child { border-bottom: 0; }
+        .job-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .job-name { overflow: hidden; margin: 0; color: #e2e9f1; font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+        .status { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; border: 1px solid #354338; border-radius: 20px; background: #1b2922; color: var(--accent); padding: 3px 8px; font-size: 9px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+        .status.failed { border-color: #543b3b; background: #2b2021; color: var(--red); }
+        .status.queued, .status.running { border-color: #4e4431; background: #29251d; color: var(--gold); }
+        .job-meta { margin: 4px 0 0; color: #718092; font-size: 10px; }
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; margin: 13px 0; }
+        .stat { border: 1px solid #2b3745; border-radius: 8px; background: #141b24; padding: 8px 10px; }
+        .stat strong { display: block; font-size: 17px; font-weight: 700; line-height: 1.2; }
+        .stat span { color: #8492a2; font-size: 9px; text-transform: capitalize; }
+        .job-links { display: flex; flex-wrap: wrap; gap: 7px; margin: 11px 0; }
+        .job-links a { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #344339; border-radius: 7px; color: #a8ddc4; padding: 5px 9px; font-size: 10px; text-decoration: none; }
+        .job-links a:hover { background: #1b2a23; }
+        details { border-top: 1px solid #27313e; padding: 9px 0 2px; }
+        details summary { color: #aebaca; font-size: 10px; cursor: pointer; }
+        details ul { max-height: 210px; overflow: auto; margin: 7px 0; padding-left: 18px; }
+        details li { margin: 5px 0; color: #93a2b3; font-size: 10px; overflow-wrap: anywhere; }
+        .job-error { margin: 10px 0 0; color: var(--red); font-size: 11px; overflow-wrap: anywhere; }
+        .footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 15px; color: #657386; font-size: 10px; }
+        .mobile-brand { display: none; }
+        @media (max-width: 1080px) {
+            .sidebar { width: 210px; }
+            .workspace { margin-left: 210px; }
+            main { padding-right: 23px; padding-left: 23px; }
+            .topbar { padding-right: 23px; padding-left: 23px; }
+            .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .columns { grid-template-columns: minmax(0, 1.4fr) minmax(245px, .9fr); }
+        }
+        @media (max-width: 760px) {
+            .sidebar { position: static; width: auto; height: auto; padding: 12px 16px; border-right: 0; border-bottom: 1px solid #202936; }
+            .brand { padding: 0; }
+            .sidebar .nav-label, .sidebar .nav, .sidebar-foot { display: none; }
+            .workspace { margin-left: 0; }
+            .topbar { min-height: 50px; padding: 0 17px; }
+            main { padding: 23px 16px 40px; }
+            .page-heading { align-items: flex-start; }
+            .page-heading > .button { display: none; }
+            .columns { grid-template-columns: 1fr; }
+            .metrics { gap: 8px; }
+            .metric { min-height: 93px; padding: 11px 12px; }
+            .metric-value { font-size: 24px; }
+            .form-grid { grid-template-columns: 1fr; }
+            .field.wide { grid-column: auto; }
+            .footer { flex-direction: column; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+        }
     </style>
 </head>
 <body>
-<main>
-    <header>
-        <div class="eyebrow">Local evidence workbench</div>
-        <h1>DF-Toolkit</h1>
-        <p>Analyze authorized evidence sources and keep generated findings together by case.</p>
-    </header>
+<div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+        <a class="brand" href="/" aria-label="DF-Toolkit home" style="color:inherit;text-decoration:none">
+            <span class="brand-mark">DF</span>
+            <span><span class="brand-name">DF-Toolkit</span><br><span class="brand-caption">Evidence console</span></span>
+        </a>
+        <div class="nav-label">Workspace</div>
+        <nav class="nav">
+            <a class="active" href="#overview"><span class="nav-icon">⌂</span>Overview</a>
+            <a href="#new-case"><span class="nav-icon">＋</span>New analysis</a>
+            <a href="#case-results"><span class="nav-icon">▤</span>Case results</a>
+        </nav>
+        <div class="sidebar-foot">
+            <div class="local-card">
+                <div class="local-line"><span class="live-dot"></span>Local session</div>
+                <p>Evidence stays on this workstation.</p>
+            </div>
+            <div class="sidebar-version">DF-Toolkit · Windows workstation</div>
+        </div>
+    </aside>
 
-    <div class="notice"><strong>Evidence safety:</strong> This app listens only on this computer. Use evidence you are authorized to examine. Prefer a verified forensic image; live directory inventory is not forensic acquisition. This tool does not bypass device or account protections.</div>
+    <div class="workspace">
+        <div class="topbar">
+            <div class="crumb">Workspace <span aria-hidden="true">/</span> <strong>Overview</strong></div>
+            <div class="topbar-right"><span class="local-pill"><span class="live-dot"></span>Loopback only</span><span class="avatar" aria-label="Local examiner">DF</span></div>
+        </div>
 
-    <div class="layout">
-        <section class="panel">
-            <h2>Start an evidence case</h2>
-            <p class="muted">Enter paths accessible to this computer. Inputs are read; generated files are written separately to the configured case folder.</p>
-            <form id="case-form">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                <div class="fields">
-                    <label class="wide"><span>Case name</span><input name="case_name" maxlength="120" placeholder="Example: Laptop triage 01"></label>
-                    <label class="wide"><span>Evidence directory / unlocked profile</span><input name="source" placeholder="E:\Evidence\Profile"><small class="help">Inventories files, hashes them, flags hidden entries, and checks known browser profile paths.</small></label>
-                    <label class="wide"><span>Disk image (raw)</span><input name="image" placeholder="E:\Evidence\drive.raw"><small class="help">Carves supported file signatures to a separate recovered folder; fragments may be incomplete.</small></label>
-                    <label><span>SYSTEM registry hive</span><input name="system" placeholder="E:\Evidence\SYSTEM"></label>
-                    <label><span>NTUSER.DAT (optional)</span><input name="ntuser" placeholder="E:\Evidence\NTUSER.DAT"></label>
-                    <label><span>Chrome History (optional)</span><input name="chrome" placeholder="Path to History database"></label>
-                    <label><span>Firefox places.sqlite (optional)</span><input name="firefox" placeholder="Path to places.sqlite"></label>
-                    <label class="wide"><span>Account export directory or ZIP</span><input name="account_export" placeholder="E:\Evidence\account-export.zip"><small class="help">Files are inventoried and hashed without extracting archives. Provider-specific parsing is not included yet.</small></label>
-                    <label><span>Windows EVTX (optional)</span><input name="evtx" placeholder="E:\Evidence\Security.evtx"></label>
-                    <label><span>Syslog (optional)</span><input name="syslog" placeholder="Path to syslog"></label>
-                    <div class="wide"><button id="submit-button" type="submit">Run analysis</button></div>
+        <main id="overview">
+            <div class="page-heading">
+                <div>
+                    <div class="eyebrow">Digital forensics · Local analysis</div>
+                    <h1>Evidence dashboard</h1>
+                    <p class="subtitle">Triage authorized evidence sources and review case findings.</p>
                 </div>
-            </form>
-            <p id="form-message" role="status" class="muted"></p>
-        </section>
+                <a class="button" href="#new-case"><span aria-hidden="true">＋</span> Start analysis</a>
+            </div>
 
-        <aside class="panel">
-            <h2>Included analysis</h2>
-            <ul>
-                <li>USB device history from provided registry hives</li>
-                <li>Chrome and Firefox visits from supplied databases/profile</li>
-                <li>File inventory, hidden entries, modification times, and SHA-256</li>
-                <li>Account-export archive inventory and hashes</li>
-                <li>JPEG, PNG, PDF, and ZIP signature carving from raw images</li>
-                <li>HTML report, JSON manifest, source hashes, and warnings</li>
-            </ul>
-            <p class="muted">Deleted-file carving is a best-effort fragment search; it does not restore filesystem metadata or recover all deleted content.</p>
-        </aside>
+            <div class="notice" role="note">
+                <span class="notice-icon" aria-hidden="true">ⓘ</span>
+                <span><strong>Evidence handling:</strong> Prefer a verified forensic image. Live directory inventory is not acquisition. This tool does not bypass device or account protections; carving may return incomplete fragments.</span>
+            </div>
+
+            <section aria-label="Case overview">
+                <div class="section-heading">
+                    <h2>Workspace overview</h2>
+                    <p>Totals update as cases finish</p>
+                </div>
+                <div class="metrics">
+                    <article class="metric"><span class="metric-label">Cases analyzed</span><strong class="metric-value" id="metric-cases">0</strong><span class="metric-note">This web session</span></article>
+                    <article class="metric"><span class="metric-label">Browser visits</span><strong class="metric-value" id="metric-browser">0</strong><span class="metric-note">Chrome and Firefox findings</span></article>
+                    <article class="metric"><span class="metric-label">Hidden entries</span><strong class="metric-value" id="metric-hidden">0</strong><span class="metric-note">From inventoried directories</span></article>
+                    <article class="metric"><span class="metric-label">Carved fragments</span><strong class="metric-value" id="metric-recovered">0</strong><span class="metric-note">Signature matches only</span></article>
+                </div>
+            </section>
+
+            <div class="columns">
+                <section class="panel" id="new-case">
+                    <div class="panel-head">
+                        <div><h2 class="panel-title">Start a forensic analysis</h2><p class="panel-subtitle">Select evidence sources available on this computer</p></div>
+                        <span class="local-pill">Read-only inputs</span>
+                    </div>
+                    <div class="panel-body">
+                        <form id="case-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <div class="form-grid">
+                                <label class="field wide"><span class="field-label">Case name <span class="optional">Optional</span></span><input type="text" name="case_name" maxlength="120" placeholder="e.g. Workstation triage — Case 014"></label>
+                                <label class="field wide"><span class="field-label">Evidence directory / unlocked profile <span class="optional">Optional</span></span><input type="text" name="source" placeholder="E:\Evidence\Profile"><span class="field-help">Inventories files, flags hidden entries, hashes content, and checks known browser profile paths.</span></label>
+                                <label class="field wide"><span class="field-label">Raw disk image <span class="optional">Optional</span></span><input type="text" name="image" placeholder="E:\Evidence\drive.raw"><span class="field-help">Best-effort JPEG, PNG, PDF, and ZIP signature carving to a separate case folder.</span></label>
+                                <label class="field"><span class="field-label">SYSTEM hive <span class="optional">Optional</span></span><input type="text" name="system" placeholder="E:\Evidence\SYSTEM"></label>
+                                <label class="field"><span class="field-label">NTUSER.DAT <span class="optional">Optional</span></span><input type="text" name="ntuser" placeholder="E:\Evidence\NTUSER.DAT"></label>
+                                <label class="field"><span class="field-label">Chrome History <span class="optional">Optional</span></span><input type="text" name="chrome" placeholder="Path to History database"></label>
+                                <label class="field"><span class="field-label">Firefox places.sqlite <span class="optional">Optional</span></span><input type="text" name="firefox" placeholder="Path to places.sqlite"></label>
+                                <label class="field wide"><span class="field-label">Account export directory or ZIP <span class="optional">Optional</span></span><input type="text" name="account_export" placeholder="E:\Evidence\account-export.zip"><span class="field-help">Inventories and hashes; archives are not extracted or provider-parsed.</span></label>
+                                <label class="field"><span class="field-label">Windows EVTX <span class="optional">Optional</span></span><input type="text" name="evtx" placeholder="E:\Evidence\Security.evtx"></label>
+                                <label class="field"><span class="field-label">Syslog <span class="optional">Optional</span></span><input type="text" name="syslog" placeholder="Path to syslog"></label>
+                            </div>
+                            <div class="form-footer">
+                                <p id="form-message" class="form-message" role="status" aria-live="polite"></p>
+                                <button class="button" id="submit-button" type="submit"><span aria-hidden="true">▶</span> Run analysis</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <aside class="panel" aria-labelledby="modules-title">
+                    <div class="panel-head"><div><h2 class="panel-title" id="modules-title">Analysis modules</h2><p class="panel-subtitle">Available in this build</p></div></div>
+                    <div class="modules">
+                        <div class="module"><span class="module-icon">⌁</span><span class="module-copy"><strong>USB history</strong><span>Parse device records from supplied Windows registry hives.</span></span></div>
+                        <div class="module"><span class="module-icon blue">◷</span><span class="module-copy"><strong>Browser activity</strong><span>Read Chrome and Firefox history databases.</span></span></div>
+                        <div class="module"><span class="module-icon">▧</span><span class="module-copy"><strong>File inventory</strong><span>Identify hidden entries and compute SHA-256 hashes.</span></span></div>
+                        <div class="module"><span class="module-icon gold">⌕</span><span class="module-copy"><strong>Image carving</strong><span>Find supported signatures; fragments may be incomplete.</span></span></div>
+                        <div class="module"><span class="module-icon blue">▤</span><span class="module-copy"><strong>Case artifacts</strong><span>Generate a report and JSON evidence manifest.</span></span></div>
+                    </div>
+                </aside>
+            </div>
+
+            <section class="panel results-panel" id="case-results">
+                <div class="panel-head">
+                    <div><h2 class="panel-title">Recent case activity</h2><p class="panel-subtitle">Review findings and open generated artifacts</p></div>
+                    <span class="case-count" id="case-count">0 cases</span>
+                </div>
+                <div id="jobs">
+                    <div class="empty-state"><div><span class="empty-icon" aria-hidden="true">▤</span><strong>No case activity yet</strong><p>Choose an evidence source above to start your first analysis.</p></div></div>
+                </div>
+            </section>
+
+            <footer class="footer"><span>Local evidence workbench · Use only sources you are authorized to examine.</span><span>Case files are stored locally under the configured cases folder.</span></footer>
+        </main>
     </div>
-
-    <section class="panel results">
-        <h2>Case results</h2>
-        <div id="jobs"><p class="muted">Your analysis results will appear here.</p></div>
-    </section>
-</main>
+</div>
 <script>
     const form = document.getElementById("case-form");
     const message = document.getElementById("form-message");
     const button = document.getElementById("submit-button");
-    const jobs = document.getElementById("jobs");
-    const knownJobs = new Set();
+    const jobsElement = document.getElementById("jobs");
+    const knownJobs = new Map();
 
     function addText(parent, tag, text, className) {
         const element = document.createElement(tag);
@@ -115,29 +379,48 @@
         parent.appendChild(link);
     }
 
+    function updateOverview() {
+        const completed = [...knownJobs.values()].filter(job => job.status === "complete");
+        const sum = key => completed.reduce((total, job) => total + (job.summary?.[key] || 0), 0);
+        document.getElementById("metric-cases").textContent = String(completed.length);
+        document.getElementById("metric-browser").textContent = String(sum("browser_visits"));
+        document.getElementById("metric-hidden").textContent = String(sum("hidden_entries"));
+        document.getElementById("metric-recovered").textContent = String(sum("carved_fragments"));
+        document.getElementById("case-count").textContent = `${knownJobs.size} ${knownJobs.size === 1 ? "case" : "cases"}`;
+    }
+
     function renderJob(data) {
+        knownJobs.set(data.id, data);
+        const empty = jobsElement.querySelector(".empty-state");
+        if (empty) empty.remove();
         let card = document.getElementById(`job-${data.id}`);
         if (!card) {
             card = document.createElement("article");
             card.id = `job-${data.id}`;
             card.className = "job";
-            jobs.prepend(card);
+            jobsElement.prepend(card);
         }
         card.replaceChildren();
-        const heading = document.createElement("h3");
-        heading.textContent = data.case_name || "Forensic case";
-        const badge = document.createElement("span");
-        badge.className = "status";
-        badge.textContent = data.status;
-        heading.append(" ", badge);
-        card.appendChild(heading);
-        addText(card, "p", `Case ID: ${data.id} · ${data.created_at}`, "muted");
+
+        const header = document.createElement("div");
+        header.className = "job-header";
+        const title = addText(header, "h3", data.case_name || "Forensic case", "job-name");
+        title.title = data.case_name || "Forensic case";
+        const status = addText(header, "span", data.status, `status ${data.status}`);
+        status.setAttribute("aria-label", `Case status: ${data.status}`);
+        card.appendChild(header);
+        addText(card, "p", `CASE ${data.id}  ·  ${new Date(data.created_at).toLocaleString()}`, "job-meta");
 
         if (data.status === "failed") {
-            addText(card, "p", data.error || "Analysis failed", "error");
+            addText(card, "p", data.error || "Analysis failed.", "job-error");
+            updateOverview();
             return;
         }
-        if (data.status !== "complete") return;
+        if (data.status === "queued" || data.status === "running") {
+            addText(card, "p", "Analysis is running. This view will refresh automatically.", "job-meta");
+            updateOverview();
+            return;
+        }
 
         const stats = document.createElement("div");
         stats.className = "stats";
@@ -149,15 +432,17 @@
             stats.appendChild(cell);
         }
         card.appendChild(stats);
-        const links = document.createElement("p");
-        addLink(links, data.report_url, "Open HTML report");
-        addLink(links, data.manifest_url, "Open evidence manifest");
+
+        const links = document.createElement("div");
+        links.className = "job-links";
+        addLink(links, data.report_url, "↗ Open HTML report");
+        addLink(links, data.manifest_url, "↗ Evidence manifest");
         card.appendChild(links);
 
         const findings = [
             ["Browser visits", data.browser_history],
             ["Hidden entries", data.hidden_entries],
-            ["Carved file fragments", data.recovered_files],
+            ["Carved fragments", data.recovered_files],
             ["Account export files", data.account_export_files],
             ["USB devices", data.usb_devices],
             ["Collection warnings", data.collection_errors]
@@ -178,6 +463,7 @@
             details.appendChild(list);
             card.appendChild(details);
         }
+        updateOverview();
     }
 
     async function pollJob(id) {
@@ -191,15 +477,16 @@
             }
         } catch (error) {
             message.textContent = error.message;
-            message.className = "error";
+            message.className = "form-message error";
         }
     }
 
-    form.addEventListener("submit", async (event) => {
+    form.addEventListener("submit", async event => {
         event.preventDefault();
         button.disabled = true;
-        message.textContent = "Submitting authorized evidence sources…";
-        message.className = "muted";
+        message.textContent = "Submitting evidence sources…";
+        message.className = "form-message";
+        const caseName = form.elements.case_name.value || "Forensic case";
         try {
             const response = await fetch("/api/jobs", {
                 method: "POST",
@@ -208,19 +495,38 @@
             });
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || "Could not start analysis");
-            if (!knownJobs.size) jobs.replaceChildren();
-            knownJobs.add(data.id);
-            renderJob({ id: data.id, case_name: form.elements.case_name.value || "Forensic case", status: "queued", created_at: new Date().toISOString() });
-            message.textContent = "Analysis started. This page will update as results are ready.";
+            if (knownJobs.size === 0) jobsElement.replaceChildren();
+            renderJob({ id: data.id, case_name: caseName, status: "queued", created_at: new Date().toISOString() });
+            message.textContent = "Analysis started. Results will appear in Recent case activity.";
             form.reset();
+            document.getElementById("case-results").scrollIntoView({ behavior: "smooth", block: "start" });
             pollJob(data.id);
         } catch (error) {
             message.textContent = error.message;
-            message.className = "error";
+            message.className = "form-message error";
         } finally {
             button.disabled = false;
         }
     });
+
+    async function loadRecentCases() {
+        try {
+            const response = await fetch("/api/jobs", { cache: "no-store" });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "Could not load cases");
+            if (data.jobs.length) jobsElement.replaceChildren();
+            for (const job of data.jobs) {
+                renderJob(job);
+                if (job.status === "queued" || job.status === "running") pollJob(job.id);
+            }
+            updateOverview();
+        } catch (error) {
+            message.textContent = error.message;
+            message.className = "form-message error";
+        }
+    }
+
+    loadRecentCases();
 </script>
 </body>
 </html>
